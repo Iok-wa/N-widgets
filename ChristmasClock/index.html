@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Christmas Pixel Clock</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+
+  html, body{
+    width:100%; height:100%; margin:0; padding:0; overflow:hidden;
+    background: transparent !important;
+    background-color: rgba(0,0,0,0) !important;
+    color-scheme: light dark;
+  }
+  html::before, html::after,
+  body::before, body::after{ content:none !important; display:none !important; }
+
+  body{
+    display:flex; align-items:center; justify-content:center;
+    font-family:"Courier New",Courier,ui-monospace,monospace;
+  }
+
+  .pixel-frame{
+    position:relative;
+    background:#2ecc71;
+    padding:4px;
+    clip-path:polygon(
+      0 7px,7px 7px,7px 0,
+      calc(100% - 7px) 0,calc(100% - 7px) 7px,100% 7px,
+      100% calc(100% - 7px),calc(100% - 7px) calc(100% - 7px),calc(100% - 7px) 100%,
+      7px 100%,7px calc(100% - 7px),0 calc(100% - 7px)
+    );
+    filter:drop-shadow(0 0 4px rgba(46,204,113,.30));
+    transform-origin:center center;
+  }
+
+  .screen{
+    position:relative;
+    background:#0d0d1a;
+    padding:10px 18px 6px;
+    clip-path:polygon(
+      0 3px,3px 3px,3px 0,
+      calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,
+      100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,
+      3px 100%,3px calc(100% - 3px),0 calc(100% - 3px)
+    );
+    overflow:hidden;
+  }
+
+  .screen::after{
+    content:""; position:absolute; inset:0; pointer-events:none; z-index:5;
+    background:repeating-linear-gradient(
+      0deg, rgba(0,0,0,.22) 0px, rgba(0,0,0,.22) 1px,
+      transparent 1px, transparent 3px
+    );
+    animation:flicker 3s infinite steps(60);
+  }
+  @keyframes flicker{0%,100%{opacity:.55;}50%{opacity:.72;}}
+
+  .snow-floor{
+    position:absolute;
+    left:0; right:0; bottom:0;
+    width:100%;
+    height:14px;
+    z-index:3;
+    pointer-events:none;
+    display:block;
+  }
+
+  .snow{position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:1;}
+  .flake{
+    position:absolute; top:-5px; background:#fff; border-radius:50%;
+    animation:fall linear infinite;
+  }
+  @keyframes fall{
+    0%  { transform:translate(0,-5px); }
+    100%{ transform:translate(var(--dx,10px), 200px); }
+  }
+
+  .corner-dot{
+    position:absolute; top:4px; right:5px;
+    width:4px; height:4px;
+    background:#2ecc71; border-radius:50%;
+    box-shadow:0 0 3px rgba(46,204,113,.7);
+    z-index:10; pointer-events:none;
+  }
+
+  .time-row{
+    position:relative; z-index:4;
+    display:flex; align-items:center; justify-content:center; gap:3px;
+    margin-top:4px;
+  }
+  .group{display:flex; align-items:center; gap:2px;}
+  .sec-group{transform:translateY(6px); margin-left:4px;}
+
+  .digit{overflow:visible; display:block;}
+  .digit.hm{width:36px; height:58px;}
+  .digit.sec{width:20px; height:33px;}
+
+  .digit rect{fill:#143024; transition:fill .05s linear;}
+  .digit.sec rect{fill:#0f2b33;}
+
+  .digit rect.on{
+    fill:#2ecc71;
+    filter:drop-shadow(0 0 1.8px rgba(46,204,113,.55));
+  }
+  .digit.sec rect.on{
+    fill:#22d3ee;
+    filter:drop-shadow(0 0 1.8px rgba(34,211,238,.55));
+  }
+
+  .colon-big{width:12px; height:58px; overflow:visible; display:block;}
+  .colon-big circle{
+    fill:#2ecc71;
+    filter:drop-shadow(0 0 1.8px rgba(46,204,113,.55));
+  }
+  .colon-small{width:8px; height:33px; overflow:visible; display:block;}
+  .colon-small circle{
+    fill:#22d3ee;
+    filter:drop-shadow(0 0 1.8px rgba(34,211,238,.55));
+  }
+
+  .date{
+    position:relative; z-index:4;
+    margin-top:6px;
+    text-align:center;
+    font-size:10px;
+    font-weight:900;
+    letter-spacing:.12em;
+    color:#fbbf24;
+    text-shadow:
+      0 0 2px rgba(251,191,36,.85),
+      0 0 6px rgba(251,191,36,.55);
+  }
+
+  .xmas-row{
+    position:relative; z-index:2;
+    display:flex; align-items:flex-end; justify-content:center;
+    gap:5px; margin-top:5px;
+  }
+  .xmas-art{display:block; height:25px; width:auto;}
+  .xmas-pair{display:block; height:25px; width:28px;}
+
+  /* 窄屏自动缩放，避免手机溢出 */
+  @media (max-width: 360px){
+    .pixel-frame{ transform: scale(.88); }
+  }
+  @media (max-width: 320px){
+    .pixel-frame{ transform: scale(.78); }
+  }
+</style>
+</head>
+<body>
+
+<div class="pixel-frame">
+  <div class="screen">
+
+    <div class="snow" aria-hidden="true"></div>
+
+    <div class="xmas-row" aria-hidden="true">
+      <!-- ⛄ -->
+      <svg class="xmas-art" viewBox="0 0 40 50">
+        <line x1="10" y1="32" x2="2"  y2="27" stroke="#7a4a23" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="30" y1="32" x2="38" y2="27" stroke="#7a4a23" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="20" cy="36" r="12" fill="#f5f7fa" stroke="#d0d8e0" stroke-width="1"/>
+        <circle cx="20" cy="20" r="8"  fill="#f5f7fa" stroke="#d0d8e0" stroke-width="1"/>
+        <path d="M 12 13 Q 20 2 28 13 Z" fill="#c0392b"/>
+        <rect x="11" y="12" width="18" height="3.5" rx="1.75" fill="#fff"/>
+        <circle cx="20" cy="4" r="2.5" fill="#fff"/>
+        <circle cx="17" cy="18" r="1.2" fill="#1a1a2e"/>
+        <circle cx="23" cy="18" r="1.2" fill="#1a1a2e"/>
+        <path d="M 20 21 L 25 22 L 20 23 Z" fill="#e67e22"/>
+        <path d="M 17 25 Q 20 27 23 25" fill="none" stroke="#1a1a2e" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="20" cy="32" r="1.5" fill="#1a1a2e"/>
+        <circle cx="20" cy="38" r="1.5" fill="#1a1a2e"/>
+        <circle cx="20" cy="44" r="1.5" fill="#1a1a2e"/>
+      </svg>
+
+      <!-- 🎅🦌 -->
+      <svg class="xmas-pair" viewBox="0 0 70 40">
+        <polygon points="8,9 14,2 20,9" fill="#c0392b"/>
+        <rect x="7" y="8" width="14" height="3" rx="1.5" fill="#fff"/>
+        <circle cx="14" cy="2" r="1.5" fill="#fff"/>
+        <circle cx="14" cy="12" r="5" fill="#f5cba7"/>
+        <ellipse cx="14" cy="15" rx="4.5" ry="2.5" fill="#fff"/>
+        <circle cx="11.5" cy="11.5" r="0.7" fill="#1a1a2e"/>
+        <circle cx="16.5" cy="11.5" r="0.7" fill="#1a1a2e"/>
+        <rect x="5" y="16" width="18" height="14" rx="3" fill="#c0392b"/>
+        <rect x="5" y="16" width="18" height="2.5" rx="1.25" fill="#fff"/>
+        <rect x="5" y="23" width="18" height="2" fill="#1a1a2e"/>
+        <rect x="5" y="29" width="6" height="5" rx="1" fill="#1a1a2e"/>
+        <rect x="17" y="29" width="6" height="5" rx="1" fill="#1a1a2e"/>
+        <line x1="56" y1="7" x2="52" y2="1" stroke="#6b4423" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="54" y1="4" x2="50" y2="3" stroke="#6b4423" stroke-width="1.2" stroke-linecap="round"/>
+        <line x1="58" y1="7" x2="60" y2="1" stroke="#6b4423" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="59.5" y1="4" x2="63" y2="3" stroke="#6b4423" stroke-width="1.2" stroke-linecap="round"/>
+        <rect x="34" y="15" width="20" height="12" rx="5" fill="#8b5a2b"/>
+        <circle cx="58" cy="13" r="6" fill="#8b5a2b"/>
+        <circle cx="63" cy="13" r="2" fill="#e74c3c"/>
+        <circle cx="60" cy="11" r="1" fill="#1a1a2e"/>
+        <rect x="37" y="26" width="3" height="10" rx="1" fill="#8b5a2b"/>
+        <rect x="49" y="26" width="3" height="10" rx="1" fill="#8b5a2b"/>
+        <circle cx="34" cy="18" r="1.5" fill="#fff"/>
+      </svg>
+
+      <!-- 🎄 -->
+      <svg class="xmas-art" viewBox="0 0 40 50">
+        <rect x="17" y="42" width="6" height="8" fill="#7a4a23"/>
+        <polygon points="20,14 10,26 30,26" fill="#1e8449"/>
+        <polygon points="20,22 7,36 33,36"  fill="#1e8449"/>
+        <polygon points="20,30 4,46 36,46"  fill="#1e8449"/>
+        <polygon points="20,2 22,7 27,7 23,10 25,15 20,12 15,15 17,10 13,7 18,7" fill="#eab308"/>
+        <circle cx="15" cy="30" r="1.5" fill="#e74c3c"/>
+        <circle cx="25" cy="28" r="1.5" fill="#e74c3c"/>
+        <circle cx="12" cy="40" r="1.5" fill="#eab308"/>
+        <circle cx="28" cy="40" r="1.5" fill="#eab308"/>
+        <circle cx="20" cy="42" r="1.5" fill="#e74c3c"/>
+      </svg>
+    </div>
+
+    <svg class="snow-floor" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true">
+      <polygon points="
+        0,14 0,7 4,7 4,5 8,5 8,8 12,8 12,3 16,3 16,1 20,1 20,4 24,4 24,8 28,8 28,6 32,6 32,2 36,2 36,5 40,5 40,9 44,9 44,6 48,6 48,3 52,3 52,1 56,1 56,4 60,4 60,7 64,7 64,5 68,5 68,9 72,9 72,6 76,6 76,3 80,3 80,1 84,1 84,4 88,4 88,7 92,7 92,5 96,5 96,8 100,8 100,14"
+        fill="#f5f7fa"/>
+    </svg>
+
+    <div class="corner-dot"></div>
+
+    <div class="time-row">
+      <div class="group hm-group">
+        <svg class="digit hm" id="hh1" viewBox="0 0 100 160" aria-hidden="true"></svg>
+        <svg class="digit hm" id="hh2" viewBox="0 0 100 160" aria-hidden="true"></svg>
+        <svg class="colon-big" viewBox="0 0 30 160" aria-hidden="true">
+          <circle cx="15" cy="54" r="8"/><circle cx="15" cy="106" r="8"/>
+        </svg>
+        <svg class="digit hm" id="mm1" viewBox="0 0 100 160" aria-hidden="true"></svg>
+        <svg class="digit hm" id="mm2" viewBox="0 0 100 160" aria-hidden="true"></svg>
+      </div>
+      <div class="group sec-group">
+        <svg class="colon-small" viewBox="0 0 20 100" aria-hidden="true">
+          <circle cx="10" cy="34" r="6"/><circle cx="10" cy="66" r="6"/>
+        </svg>
+        <svg class="digit sec" id="ss1" viewBox="0 0 100 160" aria-hidden="true"></svg>
+        <svg class="digit sec" id="ss2" viewBox="0 0 100 160" aria-hidden="true"></svg>
+      </div>
+    </div>
+
+    <div class="date" id="date">----.--.-- ---</div>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  const CONFIG = { use24Hour:true, showSeconds:true, showDate:true };
+
+  const SEG_RECTS = {
+    a:[17,9,66,11], b:[72,22,11,50], c:[72,88,11,50],
+    d:[17,140,66,11], e:[17,88,11,50], f:[17,22,11,50], g:[17,76,66,11],
+  };
+  const SEG_MAP = {
+    0:['a','b','c','d','e','f'], 1:['b','c'], 2:['a','b','g','e','d'],
+    3:['a','b','g','c','d'], 4:['f','g','b','c'], 5:['a','f','g','c','d'],
+    6:['a','f','g','e','c','d'], 7:['a','b','c'],
+    8:['a','b','c','d','e','f','g'], 9:['a','b','c','d','f','g'],
+  };
+  const NS = 'http://www.w3.org/2000/svg';
+
+  function initDigit(svg){
+    for (const [name,[x,y,w,h]] of Object.entries(SEG_RECTS)){
+      const r = document.createElementNS(NS,'rect');
+      r.setAttribute('x',x); r.setAttribute('y',y);
+      r.setAttribute('width',w); r.setAttribute('height',h);
+      r.setAttribute('rx',2); r.dataset.s = name;
+      svg.appendChild(r);
+    }
+  }
+  function setDigit(svg, n){
+    const on = SEG_MAP[n] || [];
+    svg.querySelectorAll('rect').forEach(r =>
+      r.classList.toggle('on', on.includes(r.dataset.s))
+    );
+  }
+
+  const digits = {
+    hh1:document.getElementById('hh1'), hh2:document.getElementById('hh2'),
+    mm1:document.getElementById('mm1'), mm2:document.getElementById('mm2'),
+    ss1:document.getElementById('ss1'), ss2:document.getElementById('ss2'),
+  };
+  Object.values(digits).forEach(initDigit);
+
+  const dateEl = document.getElementById('date');
+  const secGroup = document.querySelector('.sec-group');
+  const cornerDot = document.querySelector('.corner-dot');
+
+  const snow = document.querySelector('.snow');
+  for (let i=0; i<30; i++){
+    const f = document.createElement('div');
+    f.className = 'flake';
+    const size = 1 + Math.random() * 2;
+    f.style.left = (Math.random() * 100).toFixed(1) + '%';
+    f.style.width = size + 'px';
+    f.style.height = size + 'px';
+    f.style.opacity = (0.35 + Math.random() * 0.5).toFixed(2);
+    f.style.animationDuration = (4 + Math.random() * 6).toFixed(2) + 's';
+    f.style.animationDelay = (Math.random() * 8).toFixed(2) + 's';
+    f.style.setProperty('--dx', (Math.random() * 30 - 15).toFixed(0) + 'px');
+    snow.appendChild(f);
+  }
+
+  const pad = n => String(n).padStart(2,'0');
+  const WEEK = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+
+  function render(){
+    const now = new Date();
+    let h = now.getHours(); if(!CONFIG.use24Hour) h = h%12 || 12;
+    const m = now.getMinutes(), s = now.getSeconds();
+
+    setDigit(digits.hh1, Math.floor(h/10)); setDigit(digits.hh2, h%10);
+    setDigit(digits.mm1, Math.floor(m/10)); setDigit(digits.mm2, m%10);
+    setDigit(digits.ss1, Math.floor(s/10)); setDigit(digits.ss2, s%10);
+
+    if(!CONFIG.showSeconds) secGroup.style.display='none';
+    if(CONFIG.showDate){
+      dateEl.textContent =
+        `${now.getFullYear()}.${pad(now.getMonth()+1)}.${pad(now.getDate())} ${WEEK[now.getDay()]}`;
+    } else dateEl.style.display='none';
+
+    cornerDot.style.opacity = (s%2===0) ? '1' : '0.15';
+  }
+
+  render(); setInterval(render, 1000);
+})();
+</script>
+</body>
+</html>
